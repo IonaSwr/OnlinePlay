@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Ball Game</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #222; }
+    canvas { display: block; background: #111; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 800;
+    canvas.height = 600;
+    
+    let me, users = {};
+    const keys = {};
+   const ws = new WebSocket((window.location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host);    
+    ws.onmessage = (e) => {
+      const data = JSON.parse(e.data);
+      if (data.type === 'init') {
+        me = data.id;
+        users = data.users;
+      } else if (data.type === 'join') {
+        users[data.user.id] = data.user;
+      } else if (data.type === 'move') {
+        users[data.user.id] = data.user;
+      } else if (data.type === 'leave') {
+        delete users[data.id];
+      }
+    };
+    
+    document.addEventListener('keydown', (e) => keys[e.key] = 1);
+    document.addEventListener('keyup', (e) => keys[e.key] = 0);
+    
+    function update() {
+      const speed = 5;
+      if (keys['ArrowUp'] || keys['w']) users[me].y -= speed;
+      if (keys['ArrowDown'] || keys['s']) users[me].y += speed;
+      if (keys['ArrowLeft'] || keys['a']) users[me].x -= speed;
+      if (keys['ArrowRight'] || keys['d']) users[me].x += speed;
+      
+      users[me].x = Math.max(5, Math.min(795, users[me].x));
+      users[me].y = Math.max(5, Math.min(595, users[me].y));
+      
+      ws.send(JSON.stringify({ id: me, x: users[me].x, y: users[me].y }));
+    }
+    
+    function draw() {
+      ctx.fillStyle = '#111';
+      ctx.fillRect(0, 0, 800, 600);
+      
+      for (let id in users) {
+        ctx.fillStyle = id == me ? '#0f0' : '#f00';
+        ctx.beginPath();
+        ctx.arc(users[id].x, users[id].y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    
+    setInterval(update, 50);
+    setInterval(draw, 50);
+  </script>
+</body>
+</html>
